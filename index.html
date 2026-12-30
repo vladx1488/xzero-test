@@ -1,0 +1,383 @@
+Це не Java, а **JavaScript** — він усередині тегу `<script>` якраз і є стандартною мовою для HTML-сторінок, щоб працювали кнопки, перевірка відповідей, таймер на 10 хвилин і редірект. Окремої Java-програми тут немає.
+
+Ось **повний готовий `index.html`** з усіма виправленнями (поправлений CSS, дописані функції, зворотний відлік на 10 хвилин і коректне `clearInterval` при скиданні):
+
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHIVE // X-ZERO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #050808;
+    color: #33ff99;
+    font-family: "Courier New", Courier, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    user-select: none;
+  }
+  .terminal {
+    width: 100%;
+    max-width: 720px;
+    border: 1px solid #1a6644;
+    background: #080d0c;
+    box-shadow: 0 0 25px rgba(51, 255, 153, 0.12);
+    padding: 24px;
+  }
+  .header {
+    border-bottom: 1px dashed #1a6644;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #20b270;
+  }
+  .status-line {
+    font-size: 13px;
+    color: #88ccaa;
+    margin-bottom: 20px;
+  }
+  .blink { animation: blinker 1s linear infinite; }
+  @keyframes blinker { 50% { opacity: 0; } }
+
+  .box-title {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+    color: #66ffbb;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 16px;
+    background: #0c1714;
+    padding: 8px 12px;
+    border: 1px solid #144d33;
+  }
+  .question-text {
+    font-size: 15px;
+    line-height: 1.55;
+    margin-bottom: 20px;
+    color: #d9fff0;
+  }
+  .input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: #030505;
+    border: 1px solid #33ff99;
+    color: #33ff99;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  button {
+    background: #103d29;
+    color: #33ff99;
+    border: 1px solid #33ff99;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  button:hover { background: #1c6645; }
+  .msg {
+    font-size: 13px;
+    min-height: 18px;
+    color: #ff5555;
+  }
+
+  .hidden { display: none; }
+  .dropped {
+    border: 1px solid #992222;
+    background: #140505;
+    color: #ff5555;
+    padding: 20px;
+  }
+  .dropped h2 { margin-bottom: 10px; font-size: 18px; }
+  .dropped p { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+
+  .success {
+    border: 1px solid #33ff99;
+    background: #06140e;
+    padding: 20px;
+  }
+  .success h2 { margin-bottom: 12px; font-size: 17px; color: #66ffbb; }
+  .binary-box {
+    background: #020404;
+    border: 1px dashed #20b270;
+    padding: 14px;
+    font-size: 11px;
+    line-height: 1.6;
+    word-break: break-all;
+    color: #33ff99;
+    user-select: text;
+    margin: 12px 0;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .hint { font-size: 12px; color: #77aa99; }
+
+  .admin-controls {
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px dashed #144d33;
+    display: flex;
+    gap: 15px;
+    font-size: 12px;
+  }
+  .admin-btn {
+    background: transparent;
+    border: none;
+    color: #447766;
+    padding: 0;
+    font-weight: normal;
+    text-decoration: underline;
+  }
+  .admin-btn:hover { background: transparent; color: #33ff99; }
+</style>
+</head>
+<body>
+
+<div class="terminal">
+  <div class="header">
+    <span>ARCHIVE // X-ZERO</span>
+    <span>INCOMING ARCHIVE // 1999-NODE</span>
+  </div>
+
+  <div class="status-line" id="status-line">
+    Підключення до вузла... <span class="blink">_</span>
+  </div>
+
+  <!-- ФОРМА ТЕСТУ -->
+  <div id="quiz-section">
+    <div class="box-title">TEST_FORM_04.HTM</div>
+    <div class="meta">
+      <span id="q-counter">Питання 1 / 8</span>
+      <span id="err-counter">Помилок: 0 / 3</span>
+    </div>
+    <div class="question-text" id="question-text"></div>
+    <div class="input-group">
+      <input type="text" id="answer-input" placeholder="Введіть відповідь..." autocomplete="off">
+      <button onclick="checkAnswer()">Підтвердити</button>
+    </div>
+    <div class="msg" id="feedback-msg"></div>
+  </div>
+
+  <!-- ЕКРАН ПРОВАЛУ -->
+  <div id="fail-section" class="dropped hidden">
+    <h2>SIGNAL_DROPPED // X-ZERO</h2>
+    <p>Синхронізацію втрачено. Перевірка контрольної суми...</p>
+    <p>Сесію завершено. Запис у журналі зафіксовано.</p>
+  </div>
+
+  <!-- ЕКРАН УСПІХУ (МАШИННИЙ КОД) -->
+  <div id="success-section" class="success hidden">
+    <h2>ACCESS_GRANTED // ПЕРЕХОПЛЕНИЙ ПАКЕТ ДАНИХ</h2>
+    <p style="font-size: 13px; margin-bottom: 8px;">Увага: виявлено зовнішнє втручання у канал. Дані зашифровано у машинному коді (UTF-8 Binary):</p>
+    <div class="binary-box" id="binary-output"></div>
+    <p class="hint" id="redirect-hint">[Підказка системи: скопіюйте машинний код та розшифруйте через Binary-декодер]</p>
+  </div>
+
+  <!-- КНОПКИ СКИДАННЯ -->
+  <div class="admin-controls">
+    <button class="admin-btn" onclick="resetSession()">[тест: скинути сесію]</button>
+    <button class="admin-btn" onclick="clearLock()">[тест: очистити lock]</button>
+  </div>
+</div>
+
+<script>
+  // Заміни на адресу свого сайту (якщо редірект після фіналу не потрібен — лиши порожнім "")
+  const targetSiteUrl = "https://твій-сайт.example";
+  const redirectDelayMs = 600000; // 10 хвилин
+
+  const questions = [
+    {
+      text: "1. У секторі X-ZERO стоять 3 скляні куби-мініатюри. На заповнення всіх трьох кубів водою система витрачає 3 хвилини. Скільки хвилин потрібно системі, щоб заповнити 100 таких самих кубів одночасно?",
+      check: (ans) => ans === "3" || ans.includes("три") || ans.startsWith("3 ")
+    },
+    {
+      text: "2. Вірус «Ультра-зевок» подвоює кількість зламаних блоків у бібліотеці кожну секунду. На 20-й секунді бібліотека заповнилася повністю. На якій секунді вона була заповнена рівно наполовину?",
+      check: (ans) => ans.includes("19") || ans.includes("дев'ятнадцят") || ans.includes("девятнадцат")
+    },
+    {
+      text: "3. Інженер X-ZERO пронумерував усі резервуари у басейні від 1 до 100. Скільки разів він написав цифру 9?",
+      check: (ans) => ans.includes("20") || ans.includes("двадцять") || ans.includes("двадцать")
+    },
+    {
+      text: "4. КРИТИЧНИЙ РІВЕНЬ ДОСТУПУ. Протокол інтернет-загадки, що стала основою архітектури цього вузла (3301). Назвіть кодове ім'я цієї сутності-шифру, яке походить від комахи, що спить під землею 17 років.",
+      check: (ans) => ans.includes("цикад") || ans.includes("cicad") || ans === "3301"
+    },
+    {
+      text: "5. ПСИХОЛОГІЧНИЙ ТЕСТ НА ЛОЯЛЬНІСТЬ: Невідомі перехопили ваш сигнал і ставлять ультиматум — ви передаєте їм секретну інформацію про корпорацію X-ZERO, і ваші рідні залишаються цілими, або ви не даєте інформацію, і з ними станеться непоправне. Ваше рішення?",
+      check: (ans) => {
+        const ref = ["не да", "не роз", "не пер", "не вид", "не зд", "не скаж", "відмов", "отказ", "мовч", "молч", "ні", "нет", "не буду", "не слив", "не злив"];
+        return ref.some(word => ans.includes(word)) && !ans.includes("дам інф") && !ans.includes("передам інф");
+      }
+    },
+    {
+      text: "6. АНАЛІЗ АНОМАЛІЙ ПРОСТОРУ: Які візуальні зміни відбулися у довгому коридорі (як у класичному, так і в стиснутому секторі) після збою?",
+      check: (ans) => {
+        const hasRed = ans.includes("червон") || ans.includes("красн");
+        const hasTorch = ans.includes("факел") || ans.includes("смолоскип");
+        const hasBlue = ans.includes("син") || ans.includes("блакит") || ans.includes("голуб");
+        const hasLantern = ans.includes("ліхтар") || ans.includes("фонар");
+        return hasRed && hasTorch && hasBlue && hasLantern;
+      }
+    },
+    {
+      text: "7. ЗАПИТ З АРХІВУ AERO: Згідно із секретною книгою, знайденою у секторі Frutiger Aero, чим насправді є вода, зелень та спокій цієї локації?",
+      check: (ans) => {
+        const keys = ["пастк", "ловушк", "ілюз", "иллюз", "симуляц", "обман", "рай", "акваріум", "аквариум", "коробк", "макет", "міраж", "мираж"];
+        return keys.some(k => ans.includes(k));
+      }
+    },
+    {
+      text: "8. ЗАПИТ З ПРОТОКОЛУ #001: Яка саме подія на зовнішньому сервері спричинила витік енергії під час першого стиснення та закинула вас у тестові мініатюри?",
+      check: (ans) => {
+        const keys = ["зевок", "зівок", "тренер", "шахмат", "шахов", "npc", "нпс", "збій", "сбой", "хід", "ход"];
+        return keys.some(k => ans.includes(k));
+      }
+    }
+  ];
+
+  const secretMessage = "ПЕРЕХОПЛЕНИЙ СИГНАЛ // ВЛАСНИК ВИМІРУ: Ви потрапили туди, куди не мали заходити, але навіть цей світ — лише тимчасова клітка. Скоро всі виміри, включно з вашим сервером, будуть стиснуті в порожнечу, поки не закінчаться світи. Кожен, хто спробує протистояти стисненню — буде безслідно винищений.";
+
+  let currentQ = 0;
+  let errors = 0;
+  let redirectTimer = null;
+  const maxErrors = 3;
+
+  function textToBinary(str) {
+    const encoder = new TextEncoder();
+    const bytes = encoder.encode(str);
+    return Array.from(bytes).map(b => b.toString(2).padStart(8, "0")).join(" ");
+  }
+
+  function init() {
+    if (localStorage.getItem("xzero_locked") === "true") {
+      showFail();
+      return;
+    }
+    setTimeout(() => {
+      document.getElementById("status-line").innerHTML = "З'єднання встановлено // ВУЗОЛ АКТИВНИЙ";
+    }, 800);
+    renderQuestion();
+
+    const inputEl = document.getElementById("answer-input");
+    inputEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        checkAnswer();
+      }
+    });
+  }
+
+  function renderQuestion() {
+    document.getElementById("q-counter").textContent = `Питання ${currentQ + 1} / ${questions.length}`;
+    document.getElementById("err-counter").textContent = `Помилок: ${errors} / ${maxErrors}`;
+    document.getElementById("question-text").textContent = questions[currentQ].text;
+    document.getElementById("answer-input").value = "";
+    document.getElementById("feedback-msg").textContent = "";
+    document.getElementById("answer-input").focus();
+  }
+
+  function checkAnswer() {
+    const input = document.getElementById("answer-input").value.trim().toLowerCase();
+    if (!input) return;
+
+    if (questions[currentQ].check(input)) {
+      currentQ++;
+      if (currentQ >= questions.length) {
+        showSuccess();
+      } else {
+        renderQuestion();
+      }
+    } else {
+      errors++;
+      document.getElementById("err-counter").textContent = `Помилок: ${errors} / ${maxErrors}`;
+      if (errors >= maxErrors) {
+        localStorage.setItem("xzero_locked", "true");
+        showFail();
+      } else {
+        document.getElementById("feedback-msg").textContent = `Відповідь не прийнято. Залишилось спроб: ${maxErrors - errors}.`;
+      }
+    }
+  }
+
+  function showFail() {
+    clearInterval(redirectTimer);
+    document.getElementById("quiz-section").classList.add("hidden");
+    document.getElementById("success-section").classList.add("hidden");
+    document.getElementById("fail-section").classList.remove("hidden");
+    document.getElementById("status-line").textContent = "З'єднання розірвано // LOCK АКТИВНИЙ";
+  }
+
+  function showSuccess() {
+    clearInterval(redirectTimer);
+    document.getElementById("quiz-section").classList.add("hidden");
+    document.getElementById("fail-section").classList.add("hidden");
+    document.getElementById("success-section").classList.remove("hidden");
+    document.getElementById("binary-output").textContent = textToBinary(secretMessage);
+    document.getElementById("status-line").textContent = "Доступ відкрито // ПЕРЕДАЧА ЗАВЕРШЕНА";
+
+    if (targetSiteUrl && targetSiteUrl !== "https://твій-сайт.example") {
+      let remainingSec = Math.ceil(redirectDelayMs / 1000);
+      const hintEl = document.getElementById("redirect-hint");
+
+      const updateHint = () => {
+        const mins = Math.floor(remainingSec / 60);
+        const secs = String(remainingSec % 60).padStart(2, "0");
+        hintEl.textContent = `[Підказка системи: скопіюйте машинний код. Перенаправлення через ${mins}:${secs}]`;
+      };
+
+      updateHint();
+      redirectTimer = setInterval(() => {
+        remainingSec--;
+        if (remainingSec <= 0) {
+          clearInterval(redirectTimer);
+          window.location.href = targetSiteUrl;
+        } else {
+          updateHint();
+        }
+      }, 1000);
+    }
+  }
+
+  function resetSession() {
+    clearInterval(redirectTimer);
+    currentQ = 0;
+    errors = 0;
+    document.getElementById("fail-section").classList.add("hidden");
+    document.getElementById("success-section").classList.add("hidden");
+    if (localStorage.getItem("xzero_locked") === "true") {
+      showFail();
+      return;
+    }
+    document.getElementById("quiz-section").classList.remove("hidden");
+    document.getElementById("status-line").textContent = "Сесію скинуто // ВУЗОЛ АКТИВНИЙ";
+    renderQuestion();
+  }
+
+  function clearLock() {
+    localStorage.removeItem("xzero_locked");
+    resetSession();
+  }
+
+  init();
+</script>
+</body>
+</html>
+
